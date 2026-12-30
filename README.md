@@ -1,7 +1,9 @@
 
-# Instalasi Nextcloud pada Ubuntu 26.04 LTS
+# Instalasi dan Upgrade Nextcloud pada Ubuntu 26.04 LTS
 
-Dokumentasi instalasi Nextcloud secara manual pada Ubuntu Desktop 26.04.1 LTS tanpa menggunakan Docker.
+Dokumentasi ini berisi tahapan instalasi Nextcloud secara manual pada Ubuntu Desktop 26.04.1 LTS, dilanjutkan dengan proses pembaruan versi Nextcloud secara bertahap.
+
+Instalasi dilakukan tanpa Docker dengan menggunakan Apache2, PHP-FPM, dan MariaDB.
 
 ## 1. Informasi Lingkungan
 
@@ -9,39 +11,39 @@ Dokumentasi instalasi Nextcloud secara manual pada Ubuntu Desktop 26.04.1 LTS ta
 |---|---|
 | Operating System | Ubuntu 26.04.1 LTS |
 | Codename | Resolute |
-| Nextcloud | 31.0.4 |
-| PHP | 8.3.38 |
+| Nextcloud awal | 31.0.4 |
+| PHP Nextcloud | 8.3.38 |
 | PHP bawaan Ubuntu | 8.5.4 |
 | Apache | 2.4.66 |
 | MariaDB | 11.8.6 |
-| PHP-FPM | 127.0.0.1:9000 |
 | Database | `nextcloud_db` |
 | Database User | `nc_user` |
+| PHP-FPM | 127.0.0.1:9000 |
 | URL Nextcloud | http://nextcloud.local |
-| Application Directory | `/var/www/nextcloud` |
-| Data Directory | `/var/ncdata` |
+| Direktori aplikasi | `/var/www/nextcloud` |
+| Direktori data | `/var/ncdata` |
 | Timezone | Asia/Jakarta |
 
-## 2. Arsitektur Instalasi
+## 2. Tujuan Pekerjaan
 
-Nextcloud menggunakan beberapa komponen utama:
+Pekerjaan ini memiliki beberapa tujuan utama:
 
-- **Apache2:** Web server untuk melayani permintaan HTTP.
-- **PHP 8.3.38:** Lingkungan eksekusi Nextcloud.
-- **PHP-FPM:** Penghubung antara Apache dan PHP.
-- **MariaDB:** Database untuk menyimpan informasi aplikasi.
-- **Redis:** Layanan pendukung yang disiapkan untuk optimasi cache dan file locking.
-- **Nextcloud:** Aplikasi penyimpanan dan manajemen file terpusat.
+1. Menyiapkan dan memasang Nextcloud pada lingkungan Ubuntu 26.04.1 LTS.
+2. Mengonfigurasi web server, PHP, dan database agar Nextcloud dapat berjalan dengan baik.
+3. Memisahkan direktori aplikasi dan direktori penyimpanan data pengguna.
+4. Memastikan instalasi Nextcloud berjalan dengan normal.
+5. Melakukan pembaruan Nextcloud dari versi awal menuju versi yang lebih baru.
+6. Memastikan data, konfigurasi, dan fungsionalitas aplikasi tetap terjaga setelah proses pembaruan.
 
-PHP 8.3.38 dipasang secara terpisah di `/opt/php83` agar tidak mengubah PHP bawaan Ubuntu.
+---
 
-## 3. Tahapan Instalasi
+# BAGIAN I — INSTALASI NEXTCLOUD
 
-### 3.1. Pemeriksaan Sistem
+## 3. Persiapan Lingkungan
 
-Melakukan pemeriksaan awal terhadap sistem operasi, kapasitas penyimpanan, RAM, paket, serta layanan yang sudah berjalan.
+Sebelum instalasi, dilakukan pemeriksaan terhadap sistem operasi, kapasitas penyimpanan, RAM, serta layanan yang sudah berjalan.
 
-Sistem yang digunakan:
+Perintah pemeriksaan:
 
 ```bash
 lsb_release -a
@@ -49,11 +51,17 @@ free -h
 df -h
 ```
 
-Pemeriksaan ini dilakukan untuk memastikan lingkungan siap digunakan dan menghindari konflik dengan aplikasi lain.
+Komponen yang digunakan:
 
-### 3.2. Instalasi PHP 8.3.38
+- Apache2 sebagai web server.
+- PHP 8.3.38 sebagai lingkungan eksekusi Nextcloud.
+- PHP-FPM sebagai penghubung Apache dan PHP.
+- MariaDB sebagai database.
+- Redis sebagai layanan pendukung yang disiapkan untuk optimasi berikutnya.
 
-PHP 8.3.38 dikompilasi secara manual dari source code resmi PHP.
+## 4. Instalasi PHP 8.3.38
+
+PHP 8.3.38 dipasang secara terpisah melalui proses kompilasi source code resmi PHP.
 
 Lokasi source code:
 
@@ -67,7 +75,7 @@ Lokasi instalasi:
 /opt/php83
 ```
 
-Ekstensi PHP yang disiapkan meliputi:
+PHP dikonfigurasi dengan dukungan ekstensi yang diperlukan Nextcloud, antara lain:
 
 - BCMath
 - cURL
@@ -83,13 +91,13 @@ Ekstensi PHP yang disiapkan meliputi:
 - Fileinfo
 - OPcache
 
-Konfigurasi PHP dilakukan melalui:
+Konfigurasi PHP:
 
 ```text
 /opt/php83/etc/php.ini
 ```
 
-Beberapa konfigurasi PHP yang diterapkan:
+Pengaturan utama:
 
 ```ini
 output_buffering = 0
@@ -101,46 +109,46 @@ upload_max_filesize = 2G
 date.timezone = Asia/Jakarta
 ```
 
-OPcache juga diaktifkan untuk mendukung performa aplikasi.
+PHP bawaan Ubuntu versi 8.5.4 tetap dipertahankan dan tidak diubah.
 
-### 3.3. Konfigurasi PHP-FPM
+## 5. Konfigurasi PHP-FPM
 
-PHP-FPM dikonfigurasi agar Nextcloud menggunakan PHP 8.3.38.
+PHP-FPM digunakan agar Apache dapat menjalankan Nextcloud menggunakan PHP 8.3.38.
 
-Konfigurasi utama:
+Konfigurasi:
 
 ```text
 /opt/php83/etc/php-fpm.conf
 /opt/php83/etc/php-fpm.d/www.conf
 ```
 
-PHP-FPM menggunakan alamat:
+PHP-FPM berjalan melalui:
 
 ```text
 127.0.0.1:9000
 ```
 
-Service systemd dibuat pada:
+Service systemd:
 
 ```text
 /etc/systemd/system/php83-fpm.service
 ```
 
-Perintah pemeriksaan:
+Pemeriksaan service:
 
 ```bash
 sudo systemctl status php83-fpm
 ```
 
-### 3.4. Konfigurasi Apache2
+## 6. Konfigurasi Apache2
 
-Modul Apache yang diaktifkan:
+Aktifkan modul Apache yang diperlukan:
 
 ```bash
 sudo a2enmod proxy_fcgi rewrite headers
 ```
 
-VirtualHost Nextcloud dibuat pada:
+Buat konfigurasi VirtualHost:
 
 ```text
 /etc/apache2/sites-available/nextcloud.conf
@@ -173,7 +181,7 @@ Konfigurasi:
 </VirtualHost>
 ```
 
-Aktifkan konfigurasi:
+Aktifkan VirtualHost:
 
 ```bash
 sudo a2ensite nextcloud.conf
@@ -181,23 +189,21 @@ sudo apache2ctl configtest
 sudo systemctl reload apache2
 ```
 
-Tambahkan alamat lokal pada `/etc/hosts`:
+Tambahkan konfigurasi lokal pada `/etc/hosts`:
 
 ```text
 127.0.0.1 nextcloud.local
 ```
 
-Nextcloud dapat diakses melalui:
+Akses Nextcloud melalui:
 
 ```text
 http://nextcloud.local
 ```
 
-### 3.5. Persiapan Database MariaDB
+## 7. Konfigurasi MariaDB
 
-Database Nextcloud dibuat menggunakan MariaDB.
-
-Database:
+Buat database untuk Nextcloud:
 
 ```sql
 CREATE DATABASE nextcloud_db
@@ -205,7 +211,7 @@ CHARACTER SET utf8mb4
 COLLATE utf8mb4_general_ci;
 ```
 
-User database:
+Buat user database dan berikan hak akses:
 
 ```sql
 GRANT ALL PRIVILEGES ON nextcloud_db.*
@@ -214,7 +220,7 @@ TO 'nc_user'@'localhost';
 FLUSH PRIVILEGES;
 ```
 
-Konfigurasi koneksi database:
+Konfigurasi database:
 
 | Parameter | Nilai |
 |---|---|
@@ -222,32 +228,39 @@ Konfigurasi koneksi database:
 | Database User | `nc_user` |
 | Database Host | `127.0.0.1:3306` |
 
-**Catatan:** Host database menggunakan `127.0.0.1:3306`, bukan `localhost`, karena sebelumnya terdapat kendala koneksi melalui Unix socket MariaDB.
+**Catatan:** Koneksi menggunakan `127.0.0.1:3306` karena sebelumnya terdapat kendala koneksi MariaDB melalui `localhost`.
 
-### 3.6. Instalasi Nextcloud 31.0.4
+## 8. Instalasi Nextcloud 31.0.4
 
-Source code Nextcloud diekstrak ke:
+Source code Nextcloud 31.0.4 diekstrak ke:
 
 ```text
 /var/www/nextcloud
 ```
 
-Hak akses direktori aplikasi disesuaikan dengan user web server:
+Atur kepemilikan direktori:
 
 ```bash
 sudo chown -R www-data:www-data /var/www/nextcloud
 ```
 
-Instalasi dilanjutkan melalui browser dengan mengisi informasi akun administrator dan konfigurasi database.
+Instalasi kemudian dilakukan melalui browser dengan mengisi:
 
-Setelah instalasi selesai, periksa status Nextcloud:
+- Username dan password administrator.
+- Database yang sudah dibuat.
+- Username database.
+- Password database.
+- Host database.
+- Direktori penyimpanan data.
+
+Setelah instalasi selesai, periksa status:
 
 ```bash
 sudo -u www-data /opt/php83/bin/php \
 /var/www/nextcloud/occ status
 ```
 
-Hasil pemeriksaan:
+Hasil:
 
 ```text
 installed: true
@@ -257,72 +270,60 @@ maintenance: false
 needsDbUpgrade: false
 ```
 
-## 4. Pemindahan Direktori Data Nextcloud
+## 9. Pemindahan Direktori Data
 
-### 4.1. Direktori Awal
-
-Pada awal instalasi, direktori data berada di:
+Direktori data awal:
 
 ```text
 /var/www/nextcloud/data
 ```
 
-Direktori tersebut kemudian dipindahkan secara logis ke luar DocumentRoot Apache untuk memisahkan file aplikasi dan data pengguna.
-
-Direktori tujuan:
+Direktori data tujuan:
 
 ```text
 /var/ncdata
 ```
 
-### 4.2. Mengaktifkan Maintenance Mode
-
-Sebelum memindahkan data, aktifkan maintenance mode:
+Aktifkan maintenance mode:
 
 ```bash
 sudo -u www-data /opt/php83/bin/php \
 /var/www/nextcloud/occ maintenance:mode --on
 ```
 
-Kemudian hentikan Apache dan PHP-FPM:
+Hentikan Apache dan PHP-FPM:
 
 ```bash
 sudo systemctl stop apache2
 sudo systemctl stop php83-fpm
 ```
 
-### 4.3. Menyalin Data
-
-Salin seluruh isi direktori data lama:
+Salin data:
 
 ```bash
 sudo cp -a /var/www/nextcloud/data/. /var/ncdata/
 ```
 
-Periksa kepemilikan dan hak akses:
+Sesuaikan hak akses:
 
 ```bash
 sudo chown -R www-data:www-data /var/ncdata
 sudo chmod 770 /var/ncdata
 ```
 
-### 4.4. Mengubah Konfigurasi Nextcloud
-
-Edit file:
+Ubah konfigurasi:
 
 ```text
 /var/www/nextcloud/config/config.php
 ```
 
-Ubah konfigurasi direktori data menjadi:
+Menjadi:
 
 ```php
 'datadirectory' => '/var/ncdata',
 ```
 
-### 4.5. Menjalankan Kembali Layanan
-
-Jalankan PHP-FPM dan Apache:
+Jalankan kembali layanan:
 
 ```bash
 sudo systemctl start php83-fpm
@@ -336,26 +337,7 @@ sudo -u www-data /opt/php83/bin/php \
 /var/www/nextcloud/occ maintenance:mode --off
 ```
 
-## 5. Verifikasi Instalasi
-
-### 5.1. Memeriksa Status Nextcloud
-
-```bash
-sudo -u www-data /opt/php83/bin/php \
-/var/www/nextcloud/occ status
-```
-
-Status terakhir:
-
-```text
-installed: true
-version: 31.0.4.1
-versionstring: 31.0.4
-maintenance: false
-needsDbUpgrade: false
-```
-
-### 5.2. Memeriksa Direktori Data Aktif
+Periksa direktori data aktif:
 
 ```bash
 sudo -u www-data /opt/php83/bin/php \
@@ -368,34 +350,20 @@ Hasil:
 /var/ncdata
 ```
 
-### 5.3. Memeriksa Struktur Direktori Data
+Direktori lama `/var/www/nextcloud/data` tetap dipertahankan sebagai cadangan sementara.
+
+## 10. Verifikasi Hasil Instalasi
+
+Pemeriksaan dilakukan untuk memastikan Nextcloud dapat berjalan setelah instalasi dan pemindahan direktori data.
+
+### Status aplikasi
 
 ```bash
-sudo ls -lah /var/ncdata
+sudo -u www-data /opt/php83/bin/php \
+/var/www/nextcloud/occ status
 ```
 
-Struktur direktori:
-
-```text
-/var/ncdata/
-├── .htaccess
-├── .ncdata
-├── appdata_ocl5v1l3hkvy/
-├── barisetiawan51/
-│   └── files/
-│       ├── Documents/
-│       ├── Photos/
-│       ├── Templates/
-│       ├── Nextcloud Manual.pdf
-│       ├── Nextcloud intro.mp4
-│       ├── Nextcloud.png
-│       ├── Readme.md
-│       └── ...
-├── index.html
-└── nextcloud.log
-```
-
-### 5.4. Memeriksa Akses HTTP
+### Pemeriksaan HTTP
 
 ```bash
 curl -I http://nextcloud.local
@@ -408,70 +376,251 @@ HTTP/1.1 302 Found
 Location: http://nextcloud.local/index.php/login
 ```
 
-Respons HTTP 302 menunjukkan Nextcloud dapat diakses dan mengarahkan permintaan ke halaman login.
+HTTP 302 menunjukkan permintaan berhasil diproses dan diarahkan ke halaman login.
 
-## 6. Status Pekerjaan
+### Pemeriksaan direktori data
 
-### Selesai
+```bash
+sudo ls -lah /var/ncdata
+```
+
+Direktori data sudah berisi:
+
+- `.ncdata`
+- `appdata_ocl5v1l3hkvy`
+- `barisetiawan51`
+- `nextcloud.log`
+- Direktori dan file bawaan Nextcloud lainnya.
+
+---
+
+# BAGIAN II — PEMBARUAN VERSI NEXTCLOUD
+
+## 11. Tujuan Upgrade
+
+Setelah instalasi Nextcloud berhasil, pekerjaan dilanjutkan dengan pembaruan versi aplikasi.
+
+Upgrade dilakukan untuk memperoleh versi Nextcloud yang lebih baru, memperbaiki bug, mendapatkan pembaruan keamanan, serta menjaga kompatibilitas aplikasi dengan komponen server.
+
+Versi awal yang digunakan:
+
+```text
+Nextcloud 31.0.4
+```
+
+Pembaruan akan dilakukan secara bertahap sesuai jalur upgrade resmi Nextcloud.
+
+## 12. Prinsip Upgrade Nextcloud
+
+Sebelum melakukan upgrade, beberapa hal harus diperhatikan:
+
+1. Upgrade tidak boleh melewati major version yang tidak didukung.
+2. Setiap major version harus diselesaikan terlebih dahulu sebelum melanjutkan ke major version berikutnya.
+3. Versi PHP harus sesuai dengan persyaratan versi Nextcloud tujuan.
+4. Kompatibilitas MariaDB dan ekstensi PHP harus diperiksa.
+5. Aplikasi tambahan harus diperiksa kompatibilitasnya.
+6. Backup database, konfigurasi, dan direktori data wajib disiapkan.
+7. Maintenance mode harus digunakan selama proses upgrade.
+8. Verifikasi harus dilakukan setelah setiap tahap upgrade.
+
+**Penting:** Nomor versi tujuan dan urutan upgrade harus ditentukan berdasarkan dokumentasi resmi Nextcloud yang berlaku ketika upgrade dilakukan. Jangan mengasumsikan bahwa Nextcloud dapat langsung diperbarui dari versi 31 ke versi terbaru.
+
+## 13. Persiapan Sebelum Upgrade
+
+### 13.1. Memeriksa Versi Nextcloud
+
+```bash
+sudo -u www-data /opt/php83/bin/php \
+/var/www/nextcloud/occ status
+```
+
+### 13.2. Memeriksa Versi PHP
+
+```bash
+/opt/php83/bin/php -v
+```
+
+### 13.3. Memeriksa Database
+
+```bash
+sudo mariadb-admin ping
+```
+
+### 13.4. Memeriksa Service
+
+```bash
+sudo systemctl status apache2
+sudo systemctl status php83-fpm
+sudo systemctl status mariadb
+```
+
+### 13.5. Backup Sebelum Upgrade
+
+Backup perlu mencakup tiga komponen utama:
+
+- Database Nextcloud.
+- Direktori konfigurasi aplikasi.
+- Direktori data pengguna.
+
+Contoh pembuatan backup database:
+
+```bash
+sudo mariadb-dump \
+--single-transaction \
+nextcloud_db > nextcloud_db_backup.sql
+```
+
+Contoh backup konfigurasi:
+
+```bash
+sudo tar -czf nextcloud-config-backup.tar.gz \
+-C /var/www/nextcloud config
+```
+
+Contoh backup direktori data:
+
+```bash
+sudo tar -czf nextcloud-data-backup.tar.gz \
+-C /var ncdata
+```
+
+Simpan hasil backup di lokasi yang aman dan pastikan file backup dapat dibaca sebelum melanjutkan upgrade.
+
+## 14. Tahapan Upgrade
+
+Setiap upgrade major version dilakukan melalui tahapan berikut.
+
+### 14.1. Aktifkan Maintenance Mode
+
+```bash
+sudo -u www-data /opt/php83/bin/php \
+/var/www/nextcloud/occ maintenance:mode --on
+```
+
+### 14.2. Unduh Versi Nextcloud Tujuan
+
+Unduh paket Nextcloud sesuai versi tujuan yang telah diperiksa kompatibilitasnya melalui situs resmi Nextcloud.
+
+Simpan paket di:
+
+```text
+/usr/local/src
+```
+
+Verifikasi checksum paket sebelum digunakan.
+
+### 14.3. Persiapkan File Aplikasi
+
+Lakukan backup direktori aplikasi lama dan siapkan file aplikasi versi tujuan.
+
+Direktori aplikasi tetap menggunakan:
+
+```text
+/var/www/nextcloud
+```
+
+Jangan menimpa direktori konfigurasi dan direktori data dengan file distribusi baru.
+
+### 14.4. Jalankan Proses Upgrade
+
+Setelah file aplikasi diperbarui, jalankan:
+
+```bash
+sudo -u www-data /opt/php83/bin/php \
+/var/www/nextcloud/occ upgrade
+```
+
+Perintah tersebut digunakan untuk menjalankan proses upgrade database dan migrasi internal Nextcloud.
+
+### 14.5. Nonaktifkan Maintenance Mode
+
+Setelah upgrade berhasil:
+
+```bash
+sudo -u www-data /opt/php83/bin/php \
+/var/www/nextcloud/occ maintenance:mode --off
+```
+
+### 14.6. Verifikasi Versi
+
+```bash
+sudo -u www-data /opt/php83/bin/php \
+/var/www/nextcloud/occ status
+```
+
+Pastikan versi yang ditampilkan sesuai dengan versi tujuan dan:
+
+```text
+maintenance: false
+needsDbUpgrade: false
+```
+
+### 14.7. Pengujian Setelah Upgrade
+
+Lakukan pemeriksaan:
+
+- Akses halaman login.
+- Login menggunakan akun administrator.
+- Akses menu Files.
+- Pemeriksaan file dan folder pengguna.
+- Pengujian upload dan download.
+- Pemeriksaan log Nextcloud.
+- Pemeriksaan Administration Overview.
+
+Setelah satu major version berhasil diverifikasi, proses dapat dilanjutkan ke major version berikutnya sesuai jalur upgrade resmi.
+
+---
+
+# BAGIAN III — STATUS DAN RENCANA PEKERJAAN
+
+## 15. Status Instalasi
+
+### Instalasi Nextcloud
 
 - [x] Pemeriksaan lingkungan Ubuntu.
-- [x] Persiapan PHP 8.3.38.
-- [x] Kompilasi dan instalasi PHP 8.3.38.
-- [x] Konfigurasi ekstensi PHP dan OPcache.
+- [x] Instalasi PHP 8.3.38.
 - [x] Konfigurasi PHP-FPM.
-- [x] Pembuatan service PHP-FPM.
 - [x] Konfigurasi Apache2.
-- [x] Pembuatan VirtualHost Nextcloud.
-- [x] Instalasi dan konfigurasi MariaDB.
-- [x] Pembuatan database dan user Nextcloud.
+- [x] Konfigurasi MariaDB.
+- [x] Pembuatan database Nextcloud.
 - [x] Instalasi Nextcloud 31.0.4.
 - [x] Pemindahan direktori data ke `/var/ncdata`.
 - [x] Pemeriksaan status Nextcloud.
-- [x] Pemeriksaan direktori data aktif.
 - [x] Pemeriksaan akses HTTP.
 
-### Belum Dilakukan
+### Persiapan Optimasi
 
-- [ ] Instalasi ekstensi APCu.
-- [ ] Integrasi Redis dengan Nextcloud.
+- [ ] Instalasi APCu.
+- [ ] Integrasi Redis.
 - [ ] Konfigurasi background jobs menggunakan Cron.
 - [ ] Optimasi PHP-FPM.
-- [ ] Pemeriksaan keamanan melalui Administration Overview.
-- [ ] Pengujian upload dan download file baru.
+- [ ] Pemeriksaan keamanan dan performa.
+
+### Upgrade Nextcloud
+
+- [ ] Pemeriksaan jalur upgrade resmi.
+- [ ] Pemeriksaan kompatibilitas PHP dan database.
 - [ ] Backup database, konfigurasi, dan data.
-- [ ] Upgrade Nextcloud ke versi berikutnya secara bertahap.
+- [ ] Upgrade ke major version berikutnya.
+- [ ] Verifikasi setiap tahap upgrade.
+- [ ] Upgrade ke major version selanjutnya sesuai jalur resmi.
+- [ ] Pengujian fungsionalitas setelah upgrade.
 
-## 7. Rencana Pekerjaan Selanjutnya
+## 16. Referensi Resmi
 
-Tahap selanjutnya difokuskan pada optimasi dan persiapan upgrade Nextcloud.
+Dokumentasi yang digunakan sebagai acuan:
 
-| No. | Pekerjaan | Tujuan |
-|---|---|---|
-| 1 | Instalasi APCu | Mengaktifkan cache lokal PHP |
-| 2 | Integrasi Redis | Mengoptimalkan cache dan transactional file locking |
-| 3 | Konfigurasi Cron | Menjalankan background jobs secara otomatis |
-| 4 | Optimasi PHP-FPM | Menyesuaikan penggunaan resource server |
-| 5 | Pemeriksaan keamanan | Memeriksa konfigurasi dan peringatan Nextcloud |
-| 6 | Backup | Menyiapkan pemulihan sebelum upgrade |
-| 7 | Upgrade Nextcloud | Melakukan pembaruan versi secara bertahap sesuai jalur upgrade resmi |
+- [Nextcloud Server Administration Manual](https://docs.nextcloud.com/server/latest/admin_manual/)
+- [Nextcloud Upgrade Documentation](https://docs.nextcloud.com/server/latest/admin_manual/maintenance/upgrade.html)
+- [Nextcloud System Requirements](https://docs.nextcloud.com/server/latest/admin_manual/installation/system_requirements.html)
+- [Nextcloud Download](https://nextcloud.com/install/)
 
-## 8. Catatan Penting
-
-1. PHP bawaan Ubuntu 8.5.4 tetap dipertahankan dan tidak diubah.
-2. PHP 8.3.38 dipasang secara terpisah di `/opt/php83`.
-3. Instalasi dilakukan secara manual tanpa Docker.
-4. Redis sudah terpasang dan berjalan, tetapi belum diintegrasikan dengan Nextcloud.
-5. APCu belum dipasang.
-6. Direktori `/var/www/nextcloud/data` masih dipertahankan sebagai cadangan sementara. Jangan dihapus sebelum seluruh verifikasi selesai.
-7. Nextcloud 31.0.4 belum diperbarui ke versi berikutnya.
-8. Sebelum melakukan upgrade, kompatibilitas PHP, MariaDB, dan persyaratan setiap versi Nextcloud harus diperiksa terlebih dahulu.
-
-## 9. Kesimpulan
+## 17. Kesimpulan
 
 Instalasi Nextcloud 31.0.4 pada Ubuntu Desktop 26.04.1 LTS telah berhasil dilakukan secara manual tanpa menggunakan Docker.
 
-Apache2, PHP-FPM, dan MariaDB telah dikonfigurasi dan berhasil digunakan oleh Nextcloud. Direktori penyimpanan data juga telah dipindahkan ke `/var/ncdata`, terpisah dari direktori aplikasi.
+Komponen utama seperti Apache2, PHP-FPM, dan MariaDB telah dikonfigurasi dan berhasil digunakan oleh Nextcloud. Direktori penyimpanan data juga telah dipisahkan dari direktori aplikasi ke `/var/ncdata`.
 
-Berdasarkan pemeriksaan terakhir, Nextcloud berada dalam kondisi aktif, tidak dalam maintenance mode, dan tidak memiliki proses pembaruan database yang tertunda.
+Berdasarkan pemeriksaan terakhir, Nextcloud berada dalam kondisi aktif, tidak dalam maintenance mode, dan tidak memiliki proses upgrade database yang tertunda.
 
-Tahap berikutnya adalah melakukan optimasi cache, konfigurasi background jobs, pemeriksaan keamanan, serta menyiapkan backup sebelum melanjutkan upgrade Nextcloud secara bertahap.
+Pekerjaan selanjutnya difokuskan pada pemeriksaan kompatibilitas sistem, persiapan backup, dan pembaruan Nextcloud secara bertahap dari versi 31.0.4 menuju versi yang lebih baru. Setiap tahap pembaruan akan diverifikasi untuk memastikan aplikasi dan data tetap berjalan dengan baik.
