@@ -34,12 +34,12 @@ Konfigurasi yang digunakan dalam proses instalasi:
 | PHP-FPM Listen | `127.0.0.1:9000` |
 | Domain lokal | `nextcloud.local` |
 | Timezone | `Asia/Jakarta` |
+| Background Jobs | Cron |
+| Interval Cron | Setiap 5 menit |
 
 ## 3. Pemeriksaan Awal Sistem
 
 ### 3.1. Memeriksa Versi Ubuntu
-
-Buka terminal dan jalankan:
 
 ```bash
 lsb_release -a
@@ -62,8 +62,6 @@ Periksa kapasitas memori:
 ```bash
 free -h
 ```
-
-Catat hasil pemeriksaan sebelum melanjutkan instalasi.
 
 ### 3.2. Memperbarui Sistem
 
@@ -114,13 +112,11 @@ Pastikan tidak ada konflik paket yang belum diselesaikan.
 
 ### 4.1. Pemeriksaan MariaDB
 
-Periksa apakah MariaDB sudah terpasang:
-
 ```bash
 dpkg -l | grep -E 'mariadb-server|mariadb-client'
 ```
 
-Periksa versi MariaDB:
+Periksa versi:
 
 ```bash
 mariadb --version
@@ -132,7 +128,7 @@ Periksa status layanan:
 sudo systemctl status mariadb
 ```
 
-Jika MariaDB belum terpasang:
+Jika belum terpasang:
 
 ```bash
 sudo apt install -y mariadb-server mariadb-client
@@ -198,8 +194,6 @@ EXIT;
 
 ### 4.3. Menguji Koneksi Database
 
-Jalankan:
-
 ```bash
 mariadb -h 127.0.0.1 -u nc_user -p nextcloud_db
 ```
@@ -219,7 +213,7 @@ EXIT;
 - Pengguna `nc_user` tersedia.
 - Koneksi database berhasil.
 
-> Catatan: Jika database dan pengguna sudah dibuat pada proses sebelumnya, jangan mengulangi pembuatan database. Lakukan pemeriksaan terlebih dahulu untuk menghindari perubahan atau konflik pada data yang sudah ada.
+> Catatan: Jika database dan pengguna sudah dibuat pada proses sebelumnya, jangan mengulangi pembuatan database.
 
 ---
 
@@ -228,8 +222,6 @@ EXIT;
 PHP 8.3.38 dipasang secara manual dari source code ke direktori `/opt/php83` agar tidak mengganggu versi PHP bawaan Ubuntu.
 
 ### 5.1. Instalasi Dependensi
-
-Instal paket pendukung kompilasi:
 
 ```bash
 sudo apt install -y \
@@ -256,39 +248,27 @@ libpq-dev
 
 ### 5.2. Mengunduh Source Code PHP
 
-Masuk ke direktori source:
-
 ```bash
 cd /usr/local/src
 ```
-
-Unduh PHP 8.3.38:
 
 ```bash
 sudo wget https://www.php.net/distributions/php-8.3.38.tar.xz
 ```
 
-Ekstrak file:
+Ekstrak:
 
 ```bash
 sudo tar -xf php-8.3.38.tar.xz
 ```
 
-Masuk ke direktori hasil ekstraksi:
+Masuk ke direktori:
 
 ```bash
 cd php-8.3.38
 ```
 
-Periksa isi direktori:
-
-```bash
-ls -lah
-```
-
 ### 5.3. Konfigurasi Kompilasi
-
-Jalankan:
 
 ```bash
 sudo ./configure \
@@ -316,10 +296,6 @@ sudo ./configure \
 --with-xsl
 ```
 
-Tunggu sampai proses konfigurasi selesai.
-
-Jika muncul kesalahan dependensi, periksa pesan kesalahan, instal dependensi yang diperlukan, kemudian ulangi konfigurasi.
-
 ### 5.4. Kompilasi PHP
 
 Periksa jumlah core CPU:
@@ -334,37 +310,34 @@ Jalankan kompilasi:
 sudo make -j"$(nproc)"
 ```
 
-Tunggu sampai proses selesai.
-
 ### 5.5. Pengujian PHP
-
-Jalankan pengujian:
 
 ```bash
 sudo make test
 ```
 
-Periksa hasil pengujian dan catat jumlah pengujian yang berhasil, dilewati, dan gagal.
+Hasil pengujian yang diperoleh:
+
+- Total pengujian: 19.929.
+- Berhasil: 16.718.
+- Dilewati: 3.198.
+- Warning: 1.
+- Gagal: 0.
+- Expected fail: 12.
 
 ### 5.6. Instalasi PHP
-
-Jalankan:
 
 ```bash
 sudo make install
 ```
 
-Periksa versi PHP:
+Periksa versi:
 
 ```bash
 /opt/php83/bin/php -v
 ```
 
-Pastikan versi yang muncul adalah:
-
-```text
-PHP 8.3.38
-```
+Pastikan versi yang muncul adalah PHP 8.3.38.
 
 ---
 
@@ -396,11 +369,9 @@ upload_max_filesize = 2G
 date.timezone = Asia/Jakarta
 ```
 
-Simpan perubahan.
-
 ### 6.2. Konfigurasi PHP-FPM
 
-Pastikan file konfigurasi PHP-FPM tersedia:
+Periksa file konfigurasi:
 
 ```bash
 ls -lah /opt/php83/etc/
@@ -413,7 +384,7 @@ sudo cp /opt/php83/etc/php-fpm.conf.default \
 /opt/php83/etc/php-fpm.conf
 ```
 
-Pastikan konfigurasi pool menggunakan pengguna dan grup:
+Pastikan konfigurasi pool menggunakan:
 
 ```ini
 user = www-data
@@ -426,8 +397,6 @@ Pastikan PHP-FPM mendengarkan pada:
 listen = 127.0.0.1:9000
 ```
 
-Periksa kembali konfigurasi pool dan jalur file konfigurasi yang digunakan oleh PHP-FPM.
-
 ### 6.3. Membuat Service PHP-FPM
 
 Buat file service:
@@ -436,9 +405,9 @@ Buat file service:
 sudo nano /etc/systemd/system/php83-fpm.service
 ```
 
-Sesuaikan konfigurasi service dengan lokasi binary PHP-FPM hasil instalasi, konfigurasi utama, dan mekanisme PID yang digunakan.
+Sesuaikan konfigurasi service dengan lokasi binary PHP-FPM, konfigurasi utama, dan mekanisme PID yang digunakan.
 
-Setelah file service disiapkan, jalankan:
+Aktifkan layanan:
 
 ```bash
 sudo systemctl daemon-reload
@@ -452,8 +421,6 @@ sudo systemctl status php83-fpm
 ```
 
 ### 6.4. Memeriksa Ekstensi PHP
-
-Jalankan:
 
 ```bash
 /opt/php83/bin/php -m
@@ -477,15 +444,11 @@ Pastikan ekstensi yang diperlukan Nextcloud tersedia, antara lain:
 - Fileinfo
 - OPcache
 
-Jika terdapat ekstensi yang belum tersedia, lakukan pemeriksaan dan penyesuaian sebelum melanjutkan.
-
 ---
 
 ## 7. Instalasi dan Konfigurasi Apache2
 
 ### 7.1. Pemeriksaan Apache
-
-Periksa versi Apache:
 
 ```bash
 apache2 -v
@@ -499,57 +462,61 @@ sudo apt install -y apache2
 
 ### 7.2. Mengaktifkan Modul Apache
 
-Aktifkan modul:
-
 ```bash
 sudo a2enmod rewrite headers env dir mime proxy proxy_fcgi
 ```
 
 ### 7.3. Konfigurasi VirtualHost
 
-Buat file konfigurasi:
+Buat file:
 
 ```bash
 sudo nano /etc/apache2/sites-available/nextcloud.conf
 ```
 
-Sesuaikan konfigurasi VirtualHost dengan:
+Konfigurasi yang digunakan:
 
-- Direktori aplikasi `/var/www/nextcloud`.
-- Domain `nextcloud.local`.
-- PHP-FPM `127.0.0.1:9000`.
-- Pengaturan direktori dan izin akses Nextcloud.
+```apache
+<VirtualHost *:80>
+    ServerName nextcloud.local
+
+    DocumentRoot /var/www/nextcloud
+
+    <Directory /var/www/nextcloud>
+        Require all granted
+        AllowOverride All
+        Options FollowSymLinks MultiViews
+
+        <IfModule mod_dav.c>
+            Dav off
+        </IfModule>
+    </Directory>
+
+    <FilesMatch \.php$>
+        SetHandler "proxy:fcgi://127.0.0.1:9000"
+    </FilesMatch>
+
+    ErrorLog ${APACHE_LOG_DIR}/nextcloud-error.log
+    CustomLog ${APACHE_LOG_DIR}/nextcloud-access.log combined
+</VirtualHost>
+```
 
 ### 7.4. Mengaktifkan VirtualHost
-
-Jalankan:
 
 ```bash
 sudo a2ensite nextcloud.conf
 ```
 
-Periksa konfigurasi Apache:
+Periksa konfigurasi:
 
 ```bash
 sudo apache2ctl configtest
 ```
 
-Pastikan hasilnya:
+Hasil yang diharapkan:
 
 ```text
 Syntax OK
-```
-
-Restart Apache:
-
-```bash
-sudo systemctl restart apache2
-```
-
-Periksa status:
-
-```bash
-sudo systemctl status apache2
 ```
 
 ### 7.5. Konfigurasi Domain Lokal
@@ -572,31 +539,80 @@ Uji koneksi:
 curl -I http://nextcloud.local
 ```
 
+### 7.6. Penanganan Konflik VirtualHost Apache
+
+Pada proses pengujian, ditemukan dua VirtualHost yang menggunakan `ServerName nextcloud.local`, yaitu:
+
+- `000-default.conf`, dengan `DocumentRoot /var/www/html`.
+- `nextcloud.conf`, dengan `DocumentRoot /var/www/nextcloud`.
+
+Konfigurasi default Apache menyebabkan permintaan browser berpotensi diarahkan ke direktori yang tidak sesuai sehingga muncul pesan `404 Not Found`.
+
+Untuk mengatasi masalah tersebut, dilakukan pemeriksaan:
+
+```bash
+sudo apache2ctl -S
+```
+
+Kemudian konfigurasi default dinonaktifkan:
+
+```bash
+sudo a2dissite 000-default.conf
+```
+
+Validasi konfigurasi:
+
+```bash
+sudo apache2ctl configtest
+```
+
+Muat ulang Apache:
+
+```bash
+sudo systemctl reload apache2
+```
+
+Periksa kembali VirtualHost:
+
+```bash
+sudo apache2ctl -S
+```
+
+Pastikan `nextcloud.local` menggunakan konfigurasi:
+
+```text
+/etc/apache2/sites-enabled/nextcloud.conf
+```
+
+Uji kembali:
+
+```bash
+curl -I http://nextcloud.local
+```
+
+Respons `302 Found` menuju `/index.php/login` merupakan respons normal karena Nextcloud mengarahkan pengguna yang belum login ke halaman autentikasi.
+
+> Catatan: VirtualHost default dinonaktifkan pada lingkungan pengujian agar konfigurasi Nextcloud menjadi VirtualHost utama. Penerapan pada server lain harus mempertimbangkan VirtualHost dan aplikasi yang sudah berjalan.
+
 ---
 
 ## 8. Instalasi Nextcloud 31.0.4
 
 ### 8.1. Menyiapkan Direktori Aplikasi
 
-Masuk ke direktori:
-
 ```bash
 cd /var/www
 ```
 
-Unduh paket Nextcloud 31.0.4 dari sumber resmi Nextcloud.
+Unduh paket Nextcloud 31.0.4 dari sumber resmi Nextcloud dan ekstrak paket sesuai metode distribusi yang digunakan.
 
-Ekstrak paket sesuai metode distribusi yang digunakan.
-
-Pastikan direktori tersedia:
+Periksa direktori:
 
 ```bash
 ls -lah /var/www/nextcloud
 ```
 
 ### 8.2. Mengatur Kepemilikan dan Hak Akses
-
-Atur kepemilikan:
 
 ```bash
 sudo chown -R www-data:www-data /var/www/nextcloud
@@ -612,7 +628,7 @@ Buka:
 http://nextcloud.local
 ```
 
-Isi informasi berikut:
+Isi informasi:
 
 1. Username administrator.
 2. Password administrator.
@@ -622,18 +638,16 @@ Isi informasi berikut:
 6. Database name: `nextcloud_db`.
 7. Database host: `127.0.0.1`.
 
-Selesaikan proses instalasi melalui browser.
+Selesaikan instalasi melalui browser.
 
 ### 8.4. Pemeriksaan Instalasi
-
-Periksa status Nextcloud:
 
 ```bash
 sudo -u www-data /opt/php83/bin/php \
 /var/www/nextcloud/occ status
 ```
 
-Pastikan instalasi telah berhasil.
+Pastikan instalasi berhasil.
 
 ---
 
@@ -682,7 +696,7 @@ Buka:
 sudo nano /var/www/nextcloud/config/config.php
 ```
 
-Ubah konfigurasi direktori data:
+Ubah konfigurasi:
 
 ```php
 'datadirectory' => '/var/ncdata',
@@ -709,89 +723,308 @@ sudo -u www-data /opt/php83/bin/php \
 /var/www/nextcloud/occ config:system:get datadirectory
 ```
 
-Hasil yang diharapkan:
+Hasil:
 
 ```text
 /var/ncdata
 ```
 
-Periksa status:
+Periksa permission:
 
 ```bash
-sudo -u www-data /opt/php83/bin/php \
-/var/www/nextcloud/occ status
+sudo stat -c '%A %U:%G %n' /var/ncdata
 ```
+
+Hasil:
+
+```text
+drwxrwx--- www-data:www-data /var/ncdata
+```
+
+Periksa isi direktori:
+
+```bash
+sudo ls -lah /var/ncdata/
+```
+
+Struktur direktori mencakup:
+
+- `.htaccess`
+- `.ncdata`
+- `appdata_...`
+- Direktori pengguna
+- `index.html`
+- `nextcloud.log`
 
 Jangan menghapus direktori data lama sebelum seluruh pengujian dinyatakan berhasil.
 
 ---
 
-## 10. Pemeriksaan Akhir Lingkungan Pengujian
+## 10. Pengujian Fungsional Lingkungan Nextcloud
 
-Jalankan pemeriksaan berikut:
+Pengujian dilakukan untuk memastikan aplikasi, layanan pendukung, akses browser, serta penyimpanan file berjalan sesuai konfigurasi.
 
-```bash
-/opt/php83/bin/php -v
-```
+### 10.1. Pemeriksaan Layanan
 
-```bash
-sudo systemctl status apache2
-```
+Periksa MariaDB:
 
 ```bash
-sudo systemctl status php83-fpm
+sudo systemctl status mariadb --no-pager
 ```
 
+Periksa PHP-FPM:
+
 ```bash
-sudo systemctl status mariadb
+sudo systemctl status php83-fpm --no-pager
 ```
+
+Periksa Apache:
+
+```bash
+sudo systemctl status apache2 --no-pager
+```
+
+Periksa ketiganya sekaligus:
+
+```bash
+systemctl is-active mariadb php83-fpm apache2
+```
+
+Ketiga layanan harus menunjukkan status `active`.
+
+### 10.2. Pemeriksaan Status Nextcloud
 
 ```bash
 sudo -u www-data /opt/php83/bin/php \
 /var/www/nextcloud/occ status
 ```
 
-```bash
-sudo -u www-data /opt/php83/bin/php \
-/var/www/nextcloud/occ config:system:get datadirectory
+Hasil pemeriksaan:
+
+```text
+installed: true
+version: 31.0.4.1
+versionstring: 31.0.4
+maintenance: false
+needsDbUpgrade: false
 ```
 
-### Pengujian melalui Browser
+### 10.3. Pemeriksaan Akses Browser
 
-Lakukan pengujian:
+Buka:
 
-1. Buka halaman Nextcloud.
-2. Login sebagai administrator.
-3. Pastikan dashboard dapat diakses.
-4. Lakukan upload file.
-5. Lakukan download file.
-6. Periksa apakah file tersimpan pada `/var/ncdata`.
-7. Periksa apakah file lama masih tersedia.
-8. Periksa pesan kesalahan pada dashboard administrasi.
+```text
+http://nextcloud.local
+```
 
-### Status Lingkungan Pengujian
+Pastikan halaman login Nextcloud dapat ditampilkan.
+
+Pengujian melalui terminal:
+
+```bash
+curl -I http://nextcloud.local
+```
+
+Respons pengalihan menuju halaman login menunjukkan bahwa Apache telah melayani permintaan Nextcloud.
+
+### 10.4. Pengujian Login dan Pengelolaan File
+
+Pengujian dilakukan melalui browser:
+
+1. Login menggunakan akun administrator.
+2. Buka menu Files.
+3. Buat folder bernama `Pengujian Nextcloud`.
+4. Siapkan file `pengujian-nextcloud.txt`.
+5. Unggah file ke Nextcloud.
+6. Unduh kembali file tersebut.
+7. Periksa isi file hasil unduhan.
+
+### 10.5. Verifikasi Penyimpanan File
+
+Periksa keberadaan file pada direktori data:
+
+```bash
+sudo find /var/ncdata/barisetiawan51/files \
+-type f -name "pengujian-nextcloud.txt"
+```
+
+Hasil pengujian:
+
+```text
+/var/ncdata/barisetiawan51/files/pengujian-nextcloud.txt
+```
+
+Hasil tersebut membuktikan bahwa file yang diunggah melalui antarmuka Nextcloud tersimpan pada direktori `/var/ncdata` di sistem operasi Ubuntu lokal.
+
+### 10.6. Pemeriksaan Log
+
+Log Nextcloud:
+
+```bash
+sudo tail -n 50 /var/ncdata/nextcloud.log
+```
+
+Log Apache:
+
+```bash
+sudo tail -n 50 /var/log/apache2/nextcloud-error.log
+```
+
+Log PHP-FPM:
+
+```bash
+sudo journalctl -u php83-fpm -n 50 --no-pager
+```
+
+Pemeriksaan log dilakukan apabila ditemukan kendala ketika mengakses atau menggunakan Nextcloud.
+
+---
+
+## 11. Konfigurasi Background Jobs Menggunakan Cron
+
+Background Jobs digunakan Nextcloud untuk menjalankan pekerjaan pemeliharaan dan pemrosesan secara otomatis di belakang layar.
+
+Pada lingkungan pengujian, metode yang digunakan adalah Cron.
+
+### 11.1. Memilih Mode Cron pada Nextcloud
+
+1. Login ke Nextcloud sebagai administrator.
+2. Klik foto profil.
+3. Buka Administration settings.
+4. Pilih Basic settings.
+5. Cari bagian Background jobs.
+6. Pilih **Cron**.
+
+### 11.2. Memeriksa Layanan Cron Ubuntu
+
+Periksa lokasi binary Cron:
+
+```bash
+which cron
+```
+
+Hasil:
+
+```text
+/usr/sbin/cron
+```
+
+Periksa status layanan:
+
+```bash
+sudo systemctl status cron --no-pager
+```
+
+Pastikan status:
+
+```text
+Active: active (running)
+```
+
+### 11.3. Memeriksa Crontab www-data
+
+```bash
+sudo crontab -u www-data -l
+```
+
+Apabila belum terdapat konfigurasi, sistem dapat menampilkan:
+
+```text
+no crontab for www-data
+```
+
+Kondisi tersebut berarti belum ada jadwal Cron khusus untuk pengguna `www-data`.
+
+### 11.4. Membuat Jadwal Cron Nextcloud
+
+Buka konfigurasi Cron pengguna `www-data`:
+
+```bash
+sudo crontab -u www-data -e
+```
+
+Tambahkan baris berikut:
+
+```cron
+*/5 * * * * /opt/php83/bin/php -f /var/www/nextcloud/cron.php
+```
+
+Penjelasan:
+
+| Komponen | Fungsi |
+|---|---|
+| `*/5` | Menjalankan setiap 5 menit |
+| `*` | Setiap jam |
+| `*` | Setiap hari |
+| `*` | Setiap bulan |
+| `*` | Setiap hari dalam minggu |
+| `/opt/php83/bin/php` | Menggunakan PHP 8.3 hasil kompilasi |
+| `cron.php` | Script background jobs Nextcloud |
+
+Simpan konfigurasi Cron.
+
+### 11.5. Memeriksa Jadwal Cron
+
+```bash
+sudo crontab -u www-data -l
+```
+
+Pastikan baris berikut tersedia:
+
+```cron
+*/5 * * * * /opt/php83/bin/php -f /var/www/nextcloud/cron.php
+```
+
+### 11.6. Pengujian Cron Secara Manual
+
+Jalankan:
+
+```bash
+sudo -u www-data /opt/php83/bin/php \
+-f /var/www/nextcloud/cron.php
+```
+
+Periksa log Nextcloud jika diperlukan:
+
+```bash
+sudo tail -n 30 /var/ncdata/nextcloud.log
+```
+
+Konfigurasi Cron dinyatakan selesai setelah jadwal tersimpan dan script dapat dijalankan tanpa error.
+
+---
+
+## 12. Rekapitulasi Hasil Lingkungan Pengujian
 
 | Tahapan | Status |
 |---|---|
 | Instalasi Ubuntu | Selesai |
 | Instalasi MariaDB | Selesai |
+| Pembuatan database dan pengguna | Selesai |
 | Kompilasi PHP 8.3.38 | Selesai |
+| Pengujian PHP | Selesai |
 | Instalasi PHP-FPM | Selesai |
 | Konfigurasi Apache2 | Selesai |
+| Konfigurasi VirtualHost | Selesai |
+| Penanganan konflik VirtualHost | Selesai |
 | Instalasi Nextcloud 31.0.4 | Selesai |
 | Pemindahan direktori data | Selesai |
 | Pemeriksaan `occ status` | Selesai |
-| Pengujian upload/download browser | Perlu validasi |
-| Backup | Belum dilakukan |
-| Konfigurasi cron | Belum dilakukan |
+| Pengujian akses browser | Selesai |
+| Pengujian login | Selesai |
+| Pengujian upload file | Selesai |
+| Pengujian download file | Selesai |
+| Verifikasi penyimpanan `/var/ncdata` | Selesai |
+| Konfigurasi Background Jobs Cron | Selesai |
 | Optimasi layanan | Belum dilakukan |
+| Backup | Belum dilakukan |
 | Upgrade Nextcloud | Belum dilakukan |
 
 ---
 
 # BAGIAN II — LINGKUNGAN PENERAPAN SERVER LANTAI 2
 
-## 11. Tujuan Penerapan
+## 13. Tujuan Penerapan
 
 Tahapan ini disusun sebagai panduan untuk melakukan pemeriksaan, persiapan, dan pembaruan Nextcloud pada server operasional di lantai 2.
 
@@ -799,9 +1032,9 @@ Server tersebut menjalankan Nextcloud secara langsung pada sistem operasi Linux 
 
 Seluruh proses harus disesuaikan dengan konfigurasi aktual server. Jangan mengasumsikan versi PHP, database, direktori aplikasi, maupun direktori data sama dengan lingkungan pengujian.
 
-## 12. Pemeriksaan Awal Server
+## 14. Pemeriksaan Awal Server
 
-### 12.1. Pemeriksaan Sistem Operasi
+### 14.1. Pemeriksaan Sistem Operasi
 
 ```bash
 lsb_release -a
@@ -821,7 +1054,7 @@ free -h
 
 Catat versi Ubuntu, arsitektur, kapasitas disk, dan memori.
 
-### 12.2. Pemeriksaan Apache
+### 14.2. Pemeriksaan Apache
 
 ```bash
 apache2 -v
@@ -837,19 +1070,15 @@ Periksa konfigurasi VirtualHost:
 ls -lah /etc/apache2/sites-enabled/
 ```
 
-### 12.3. Pemeriksaan PHP
+### 14.3. Pemeriksaan PHP
 
 ```bash
 php -v
 ```
 
-Periksa binary PHP:
-
 ```bash
 which php
 ```
-
-Periksa ekstensi:
 
 ```bash
 php -m
@@ -861,9 +1090,7 @@ Periksa layanan PHP-FPM:
 systemctl list-units --type=service | grep -i php
 ```
 
-Jika terdapat beberapa versi PHP, pastikan versi yang digunakan oleh Apache/PHP-FPM diketahui.
-
-### 12.4. Pemeriksaan MariaDB
+### 14.4. Pemeriksaan MariaDB
 
 ```bash
 mariadb --version
@@ -873,15 +1100,13 @@ mariadb --version
 sudo systemctl status mariadb
 ```
 
-Periksa database yang tersedia:
-
 ```bash
 sudo mariadb -e "SHOW DATABASES;"
 ```
 
 Jangan melakukan perubahan database sebelum mengetahui database yang digunakan Nextcloud.
 
-### 12.5. Pemeriksaan Instalasi Nextcloud
+### 14.5. Pemeriksaan Instalasi Nextcloud
 
 Cari lokasi file `occ`:
 
@@ -904,9 +1129,7 @@ sudo -u www-data php \
 
 Catat hasil pemeriksaan.
 
-### 12.6. Pemeriksaan Aplikasi Tambahan
-
-Jalankan:
+### 14.6. Pemeriksaan Aplikasi Tambahan
 
 ```bash
 sudo -u www-data php \
@@ -919,7 +1142,7 @@ Aplikasi tambahan perlu diperiksa kompatibilitasnya sebelum upgrade.
 
 ---
 
-## 13. Pemeriksaan Kompatibilitas Upgrade
+## 15. Pemeriksaan Kompatibilitas Upgrade
 
 Sebelum melakukan upgrade, lakukan pemeriksaan:
 
@@ -943,7 +1166,7 @@ Pastikan jalur upgrade didukung. Upgrade mayor harus dilakukan secara bertahap s
 
 ---
 
-## 14. Persiapan Backup Sebelum Upgrade
+## 16. Persiapan Backup Sebelum Upgrade
 
 Backup merupakan tahapan wajib sebelum melakukan perubahan pada server operasional.
 
@@ -954,24 +1177,22 @@ Komponen yang harus dicadangkan:
 3. Direktori konfigurasi.
 4. Direktori data pengguna.
 
-### 14.1. Menentukan Lokasi Backup
-
-Siapkan lokasi backup yang memiliki kapasitas cukup dan tidak mengganggu penyimpanan data Nextcloud.
-
-Contoh:
+### 16.1. Menentukan Lokasi Backup
 
 ```bash
 sudo mkdir -p /backup/nextcloud
 ```
 
-### 14.2. Mengaktifkan Maintenance Mode
+Pastikan lokasi backup memiliki kapasitas cukup dan tidak mengganggu penyimpanan data Nextcloud.
+
+### 16.2. Mengaktifkan Maintenance Mode
 
 ```bash
 sudo -u www-data php \
 /var/www/nextcloud/occ maintenance:mode --on
 ```
 
-### 14.3. Backup Database
+### 16.3. Backup Database
 
 Sesuaikan nama database dengan hasil pemeriksaan aktual.
 
@@ -988,7 +1209,7 @@ Periksa file:
 sudo ls -lh /backup/nextcloud/database.sql
 ```
 
-### 14.4. Backup Konfigurasi
+### 16.4. Backup Konfigurasi
 
 ```bash
 sudo cp -a \
@@ -996,7 +1217,7 @@ sudo cp -a \
 /backup/nextcloud/config
 ```
 
-### 14.5. Backup Direktori Aplikasi
+### 16.5. Backup Direktori Aplikasi
 
 ```bash
 sudo cp -a \
@@ -1004,7 +1225,7 @@ sudo cp -a \
 /backup/nextcloud/nextcloud-app
 ```
 
-### 14.6. Backup Direktori Data
+### 16.6. Backup Direktori Data
 
 Gunakan lokasi direktori data yang telah ditemukan pada tahap pemeriksaan.
 
@@ -1016,7 +1237,7 @@ sudo cp -a \
 /backup/nextcloud/data
 ```
 
-### 14.7. Verifikasi Backup
+### 16.7. Verifikasi Backup
 
 ```bash
 sudo du -sh /backup/nextcloud/*
@@ -1030,9 +1251,9 @@ Simpan salinan backup di lokasi terpisah jika memungkinkan.
 
 ---
 
-## 15. Proses Upgrade Nextcloud
+## 17. Proses Upgrade Nextcloud
 
-### 15.1. Persiapan Paket Upgrade
+### 17.1. Persiapan Paket Upgrade
 
 1. Tentukan versi tujuan berdasarkan kompatibilitas.
 2. Unduh paket dari situs resmi Nextcloud.
@@ -1041,7 +1262,7 @@ Simpan salinan backup di lokasi terpisah jika memungkinkan.
 5. Pastikan file paket dapat dibaca dan tidak rusak.
 6. Pastikan backup sudah tersedia.
 
-### 15.2. Persiapan Direktori Aplikasi
+### 17.2. Persiapan Direktori Aplikasi
 
 1. Aktifkan maintenance mode jika belum aktif.
 2. Pastikan proses penulisan data berhenti.
@@ -1051,20 +1272,18 @@ Simpan salinan backup di lokasi terpisah jika memungkinkan.
 6. Jangan menghapus backup lama.
 7. Lakukan penggantian file aplikasi berdasarkan metode upgrade resmi yang dipilih.
 
-### 15.3. Menjalankan Upgrade
+### 17.3. Menjalankan Upgrade
 
-Jalankan perintah menggunakan binary PHP yang sesuai dengan server.
+Jalankan menggunakan binary PHP yang sesuai dengan server:
 
 ```bash
 sudo -u www-data php \
 /var/www/nextcloud/occ upgrade
 ```
 
-Tunggu proses sampai selesai.
+Tunggu proses sampai selesai dan periksa pesan kesalahan.
 
-Periksa apakah terdapat pesan kesalahan.
-
-### 15.4. Memeriksa Status Upgrade
+### 17.4. Memeriksa Status Upgrade
 
 ```bash
 sudo -u www-data php \
@@ -1080,7 +1299,7 @@ Pastikan:
 
 Jika proses gagal, jangan melanjutkan perubahan lainnya. Periksa log dan tentukan tindakan pemulihan berdasarkan backup.
 
-### 15.5. Menonaktifkan Maintenance Mode
+### 17.5. Menonaktifkan Maintenance Mode
 
 Jika upgrade berhasil:
 
@@ -1091,9 +1310,9 @@ sudo -u www-data php \
 
 ---
 
-## 16. Verifikasi Setelah Upgrade
+## 18. Verifikasi Setelah Upgrade
 
-### 16.1. Pemeriksaan Layanan
+### 18.1. Pemeriksaan Layanan
 
 ```bash
 sudo systemctl status apache2
@@ -1107,14 +1326,14 @@ sudo systemctl status mariadb
 systemctl list-units --type=service | grep -i php
 ```
 
-### 16.2. Pemeriksaan Nextcloud
+### 18.2. Pemeriksaan Nextcloud
 
 ```bash
 sudo -u www-data php \
 /var/www/nextcloud/occ status
 ```
 
-### 16.3. Pemeriksaan Log Nextcloud
+### 18.3. Pemeriksaan Log Nextcloud
 
 Sesuaikan lokasi log berdasarkan konfigurasi direktori data aktual.
 
@@ -1124,13 +1343,13 @@ Contoh:
 sudo tail -n 100 /var/ncdata/nextcloud.log
 ```
 
-### 16.4. Pemeriksaan Log Apache
+### 18.4. Pemeriksaan Log Apache
 
 ```bash
 sudo tail -n 100 /var/log/apache2/error.log
 ```
 
-### 16.5. Pengujian Melalui Browser
+### 18.5. Pengujian Melalui Browser
 
 Lakukan pengujian:
 
@@ -1145,9 +1364,7 @@ Lakukan pengujian:
 9. Periksa notifikasi dan pesan kesalahan.
 10. Pastikan pengguna dapat menggunakan layanan seperti sebelumnya.
 
-### 16.6. Dokumentasi Hasil Upgrade
-
-Catat hasil:
+### 18.6. Dokumentasi Hasil Upgrade
 
 | Informasi | Keterangan |
 |---|---|
@@ -1164,7 +1381,7 @@ Catat hasil:
 
 ---
 
-## 17. Prosedur Pemulihan Jika Upgrade Gagal
+## 19. Prosedur Pemulihan Jika Upgrade Gagal
 
 Jika upgrade mengalami kegagalan, jangan menghapus file backup atau melanjutkan proses secara acak.
 
@@ -1190,27 +1407,30 @@ sudo mariadb nextcloud_db \
 < /backup/nextcloud/database.sql
 ```
 
-> Peringatan: Pemulihan database dan file harus dilakukan sebagai satu kesatuan yang konsisten. Jangan mengembalikan database lama sementara direktori data sudah berisi perubahan baru tanpa memahami dampaknya. Prosedur pemulihan harus disesuaikan dengan kondisi backup dan versi aplikasi.
+> Peringatan: Pemulihan database dan file harus dilakukan sebagai satu kesatuan yang konsisten. Jangan mengembalikan database lama sementara direktori data sudah berisi perubahan baru tanpa memahami dampaknya.
 
 ---
 
 # BAGIAN III — CHECKLIST PEKERJAAN
 
-## 18. Checklist Lingkungan Pengujian
+## 20. Checklist Lingkungan Pengujian
 
 ### Persiapan
+
 - [x] Pemeriksaan versi Ubuntu.
 - [x] Pemeriksaan kapasitas sistem.
 - [x] Pembaruan paket.
 - [x] Pemeriksaan repositori.
 
 ### Database
+
 - [x] Instalasi MariaDB.
 - [x] Pembuatan database.
 - [x] Pembuatan pengguna database.
 - [x] Pengujian koneksi database.
 
 ### PHP
+
 - [x] Instalasi dependensi kompilasi.
 - [x] Pengunduhan PHP 8.3.38.
 - [x] Ekstraksi source code.
@@ -1222,30 +1442,37 @@ sudo mariadb nextcloud_db \
 - [x] Pemeriksaan ekstensi PHP.
 
 ### Apache
+
 - [x] Instalasi Apache.
 - [x] Aktivasi modul.
 - [x] Konfigurasi VirtualHost.
 - [x] Pengujian konfigurasi.
-- [x] Pengujian domain lokal.
+- [x] Konfigurasi domain lokal.
+- [x] Penanganan konflik VirtualHost.
+- [x] Pengujian akses Nextcloud.
 
 ### Nextcloud
+
 - [x] Instalasi Nextcloud 31.0.4.
 - [x] Konfigurasi database.
 - [x] Konfigurasi administrator.
 - [x] Pemindahan direktori data.
 - [x] Pemeriksaan direktori data.
 - [x] Pemeriksaan status Nextcloud.
-- [ ] Pengujian login melalui browser.
-- [ ] Pengujian upload/download.
-- [ ] Konfigurasi cron.
+- [x] Pengujian login melalui browser.
+- [x] Pengujian upload file.
+- [x] Pengujian download file.
+- [x] Verifikasi penyimpanan file pada `/var/ncdata`.
+- [x] Konfigurasi Background Jobs Cron.
 - [ ] Optimasi layanan.
 - [ ] Backup.
 - [ ] Upgrade.
 - [ ] Pengujian setelah upgrade.
 
-## 19. Checklist Server Nextcloud Lantai 2
+## 21. Checklist Server Nextcloud Lantai 2
 
 ### Pemeriksaan Awal
+
 - [ ] Pemeriksaan Ubuntu.
 - [ ] Pemeriksaan kapasitas penyimpanan.
 - [ ] Pemeriksaan kapasitas memori.
@@ -1259,6 +1486,7 @@ sudo mariadb nextcloud_db \
 - [ ] Pemeriksaan aplikasi tambahan.
 
 ### Persiapan Upgrade
+
 - [ ] Pemeriksaan kompatibilitas.
 - [ ] Penentuan versi tujuan.
 - [ ] Penentuan jalur upgrade.
@@ -1271,6 +1499,7 @@ sudo mariadb nextcloud_db \
 - [ ] Verifikasi backup.
 
 ### Pelaksanaan dan Verifikasi
+
 - [ ] Aktivasi maintenance mode.
 - [ ] Persiapan paket upgrade.
 - [ ] Penggantian file aplikasi.
@@ -1286,7 +1515,7 @@ sudo mariadb nextcloud_db \
 
 ---
 
-## 20. Referensi
+## 22. Referensi
 
 1. [Nextcloud Administration Manual](https://docs.nextcloud.com/server/latest/admin_manual/)
 2. [Nextcloud System Requirements](https://docs.nextcloud.com/server/latest/admin_manual/installation/system_requirements.html)
@@ -1297,7 +1526,7 @@ sudo mariadb nextcloud_db \
 
 ---
 
-## 21. Catatan Penting
+## 23. Catatan Penting
 
 1. Lingkungan pengujian dan server operasional harus diperiksa secara terpisah.
 2. Jangan melakukan upgrade tanpa backup database, konfigurasi, aplikasi, dan data pengguna.
@@ -1306,3 +1535,5 @@ sudo mariadb nextcloud_db \
 5. Jangan menghapus data lama sebelum hasil upgrade dan pengujian dinyatakan berhasil.
 6. Seluruh perintah harus disesuaikan dengan lokasi instalasi dan konfigurasi aktual server.
 7. Penerapan pada server lantai 2 harus dilakukan setelah prosedur pengujian selesai divalidasi dan jadwal pemeliharaan disepakati.
+8. Hasil pengujian pada komputer lokal tidak otomatis menjamin konfigurasi yang sama dapat diterapkan pada server operasional.
+9. Konfigurasi Cron pada server operasional harus menggunakan binary PHP dan lokasi `cron.php` yang sesuai dengan instalasi server tersebut.
